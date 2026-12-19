@@ -38,8 +38,17 @@ select{background:#252d40}
 <button id="startCamera">Start Camera</button>
 <button id="stopCamera">Stop Camera</button>
 <p class="status" id="cameraStatus">Camera is off.</p>
-</section>
+<label for="cameraEffect">Camera Effects:</label>
 
+<select id="cameraEffect">
+  <option value="normal">Normal</option>
+  <option value="grayscale">Black & White</option>
+  <option value="sepia">Sepia</option>
+  <option value="vintage">Vintage</option>
+  <option value="cool">Cool</option>
+  <option value="soft">Soft Focus</option>
+</select>
+</section>
 <section class="card">
 <h2>🖼️ Upload Your Picture</h2>
 <input type="file" id="photoInput" accept="image/*">
