@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b12">
+<title>AI Transformation Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#111827;border-bottom:1px solid #293348}
+header h1{font-size:22px;margin:0;color:#a78bfa}
+header p{color:#9ca3af;font-size:13px}
+main{max-width:850px;margin:auto;padding:18px}
+.card{background:#111827;border:1px solid #293348;border-radius:16px;padding:16px;margin-bottom:18px}
+h2{font-size:18px;color:#c4b5fd}
+.preview{width:100%;aspect-ratio:4/3;background:#030712;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+video,.photo{width:100%;height:100%;object-fit:contain}
+button,.upload,select{background:#7c3aed;color:white;border:0;border-radius:9px;padding:12px 15px;font-size:14px;margin:5px 3px;cursor:pointer}
+button:disabled{opacity:.45}
+select{background:#252d40}
+.status{color:#a5b4fc;font-size:13px}
+.note{font-size:12px;color:#9ca3af;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+<h1>✦ AI Transformation Studio</h1>
+<p>Your personal camera and voice transformation workspace</p>
+</header>
+<main>
+<section class="card">
+<h2>📷 Live Camera Studio</h2>
+<div class="preview">
+<video id="camera" autoplay playsinline muted></video>
+</div>
+<button id="startCamera">Start Camera</button>
+<button id="stopCamera">Stop Camera</button>
+<p class="status" id="cameraStatus">Camera is off.</p>
+</section>
+
+<section class="card">
+<h2>🖼️ Upload Your Picture</h2>
+<input type="file" id="photoInput" accept="image/*">
+<div class="preview" style="margin-top:12px">
+<img id="photoPreview" class="photo" alt="Uploaded photo preview" hidden>
+<span id="photoMessage">Your picture will appear here.</span>
+</div>
+</section>
+
+<section class="card">
+<h2>🎙️ Live Voice Changer</h2>
+<p class="note">Choose an audio effect and start your microphone. Use headphones to avoid audio feedback.</p>
+<select id="voiceEffect">
+<option value="normal">Normal Voice</option>
+<option value="deep">Deep Voice</option>
+<option value="bright">Bright Voice</option>
+<option value="radio">Radio Effect</option>
+</select>
+<br>
+<button id="startVoice">Start Voice Changer</button>
+<button id="stopVoice">Stop Voice Changer</button>
+<p class="status" id="voiceStatus">Microphone is off.</p>
+</section>
+
+<section class="card">
+<h2>✨ AI Transformation</h2>
+<p class="note">This is the workspace for our future AI face transformation engine and personal voice cloning module. Advanced AI processing is not connected yet.</p>
+<p class="status">Transformation engine: Not connected</p>
+<p class="status">Personal voice model: Not connected</p>
+</section>
+</main>
+<script>
+let cameraStream=null;
+let audioStream=null;
+let audioContext=null;
+let source=null;
+let filter=null;
+let gain=null;
+let distortion=null;
+
+const camera=document.getElementById("camera");
+const cameraStatus=document.getElementById("cameraStatus");
+
+document.getElementById("startCamera").onclick=async()=>{
+try{
+cameraStream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:"user"},audio:false
+});
+camera.srcObject=cameraStream;
+cameraStatus.textContent="Camera is running.";
+}catch(e){
+cameraStatus.textContent="Camera unavailable: "+e.message;
+}
+};
+
+document.getElementById("stopCamera").onclick=()=>{
+if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+cameraStream=null;
+camera.srcObject=null;
+cameraStatus.textContent="Camera is off.";
+};
+
+document.getElementById("photoInput").onchange=e=>{
+const file=e.target.files[0];
+if(!file)return;
+const url=URL.createObjectURL(file);
+const img=document.getElementById("photoPreview");
+img.src=url;
+img.hidden=false;
+document.getElementById("photoMessage").hidden=true;
+};
+
+function makeDistortion(amount){
+const curve=new Float32Array(44100);
+for(let i=0;i<curve.length;i++){
+const x=(i*2/curve.length)-1;
+curve[i]=Math.tanh(x*amount);
+}
+return curve;
+}
+
+function updateEffect(){
+if(!filter||!gain||!distortion)return;
+const effect=document.getElementById("voiceEffect").value;
+filter.type="allpass";
+filter.frequency.value=1000;
+gain.gain.value=1;
+distortion.curve=null;
+if(effect==="deep"){
+filter.type="lowshelf";
+filter.frequency.value=500;
+filter.gain.value=10;
+}
+if(effect==="bright"){
+filter.type="highshelf";
+filter.frequency.value=1500;
+filter.gain.value=12;
+}
+if(effect==="radio"){
+filter.type="bandpass";
+filter.frequency.value=1500;
+filter.Q.value=1;
+distortion.curve=makeDistortion(8);
+}
+}
+
+document.getElementById("voiceEffect").onchange=updateEffect;
+
+document.getElementById("startVoice").onclick=async()=>{
+try{
+audioStream=await navigator.mediaDevices.getUserMedia({audio:true});
+audioContext=new(window.AudioContext||window.webkitAudioContext)();
+await audioContext.resume();
+source=audioContext.createMediaStreamSource(audioStream);
+filter=audioContext.createBiquadFilter();
+gain=audioContext.createGain();
+distortion=audioContext.createWaveShaper();
+source.connect(filter);
+filter.connect(distortion);
+distortion.connect(gain);
+gain.connect(audioContext.destination);
+updateEffect();
+document.getElementById("voiceStatus").textContent="Voice effects are running. Headphones recommended.";
+}catch(e){
+document.getElementById("voiceStatus").textContent="Microphone unavailable: "+e.message;
+}
+};
+
+document.getElementById("stopVoice").onclick=async()=>{
+if(audioStream)audioStream.getTracks().forEach(t=>t.stop());
+if(audioContext)await audioContext.close();
+audioStream=null;
+audioContext=null;
+source=null;
+filter=null;
+gain=null;
+distortion=null;
+document.getElementById("voiceStatus").textContent="Microphone is off.";
+};
+</script>
+</body>
+</html>
