@@ -91,7 +91,20 @@ let distortion=null;
 
 const camera=document.getElementById("camera");
 const cameraStatus=document.getElementById("cameraStatus");
+const cameraEffect = document.getElementById("cameraEffect");
 
+const cameraFilters = {
+  normal: "none",
+  grayscale: "grayscale(100%)",
+  sepia: "sepia(100%)",
+  vintage: "sepia(45%) contrast(110%) saturate(80%)",
+  cool: "saturate(120%) hue-rotate(15deg)",
+  soft: "blur(1px) brightness(110%)"
+};
+
+cameraEffect.addEventListener("change", () => {
+  camera.style.filter = cameraFilters[cameraEffect.value];
+});
 document.getElementById("startCamera").onclick=async()=>{
 try{
 cameraStream=await navigator.mediaDevices.getUserMedia({
